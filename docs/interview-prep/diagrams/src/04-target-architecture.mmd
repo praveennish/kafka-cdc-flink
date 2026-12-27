@@ -1,0 +1,33 @@
+flowchart LR
+subgraph S["Source, HA"]
+ PG[("<b>Postgres primary</b><br/>max_slot_wal_keep_size set")]:::pg
+ SB[("<b>Standby</b><br/>failover slot synced")]:::add
+end
+subgraph C["Capture"]
+ CN["<b>Connect cluster, 3 workers</b><br/>exactly-once source<br/>incremental snapshots<br/>PII columns masked"]:::add
+ SR["Schema Registry HA<br/>compatibility gate in CI"]:::add
+end
+subgraph K["Kafka: 3+ brokers over 3 AZ, RF 3, min.insync 2, TLS + ACLs"]
+ T1["<b>CDC topics</b><br/>N partitions by PK<br/>compacted, tombstones on"]:::add
+ DLQ["dead-letter topics"]:::add
+ T2["<b>result topics</b><br/>compacted"]:::add
+end
+subgraph F["Compute"]
+ FL["<b>Flink, HA JobManagers</b><br/>PK + changelog dedup<br/>RocksDB state"]:::add
+ S3[("<b>Object storage</b><br/>checkpoints, savepoints")]:::add
+end
+subgraph H["Serve"]
+ CH[("<b>ClickHouse</b><br/>shards x 2 replicas<br/>ReplicatedReplacingMergeTree")]:::add
+ BI["dashboards / APIs"]:::app
+end
+OBS["<b>Observability</b><br/>slot lag, connector lag, consumer lag,<br/>checkpoint age, freshness"]:::add
+REC["<b>Reconciliation job</b><br/>Postgres vs ClickHouse<br/>counts and sums"]:::add
+PG -->|"sync slots"| SB
+PG --> CN --> T1 --> FL --> T2 --> CH --> BI
+CN -.-> SR
+FL -.->|bad records| DLQ
+CH -.->|bad records| DLQ
+FL <-->|state| S3
+PG -.-> REC
+CH -.-> REC
+OBS -.- K

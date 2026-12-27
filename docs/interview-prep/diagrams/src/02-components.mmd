@@ -1,0 +1,42 @@
+flowchart LR
+subgraph I["Bootstrap: runs once, then exits"]
+ INIT["<b>init</b> (scripts/init.sh)<br/>envsubst, then 1 DDL, 2 connector, 3 Flink job"]:::app
+end
+subgraph P["postgres"]
+ TB["customer · payment · rental<br/>inventory · film<br/>film_category · category"]:::pg
+ HB["dbz_heartbeat<br/>published, not captured"]:::pg
+ PUB["dbz_publication"]:::pg
+ SL["dbz_dvdrental_slot<br/>restart_lsn / confirmed_flush_lsn"]:::pg
+end
+subgraph C["connect"]
+ TASK["Debezium source task<br/>always tasks.max = 1"]:::dbz
+ CONV["AvroConverter<br/>key + value"]:::dbz
+end
+REG["<b>schema-registry</b><br/>stores in _schemas topic"]:::dbz
+subgraph K["kafka: 1 broker, RF 1, 1 partition per topic"]
+ CDC["dvdrental.public.*"]:::kfk
+ INT["connect_configs / offsets / statuses<br/>__debezium-heartbeat.dvdrental"]:::kfk
+ RES["enriched-payments · revenue-monthly<br/>revenue-by-category · top-customers<br/>store-rental-stats"]:::kfk
+end
+subgraph F["flink"]
+ JM["JobManager<br/>checkpoints in its own heap"]:::flk
+ TM["TaskManager, 2 slots<br/>heap state (HashMap)"]:::flk
+end
+subgraph H["clickhouse"]
+ ING["dvdrental_ingest.*<br/>Kafka engine + _mv"]:::chs
+ MART["dvdrental.*<br/>ReplacingMergeTree"]:::chs
+end
+DASH["dashboard<br/>Flask :5050"]:::app
+AK["AKHQ :8080<br/>UI over kafka, registry, connect"]:::app
+INIT -.->|"PUT config"| TASK
+INIT -.->|"sql-client -f"| JM
+INIT -.->|"HTTP DDL"| ING
+TB --> PUB
+HB --> PUB
+PUB --> SL --> TASK --> CONV --> CDC
+TASK -->|"heartbeat UPDATE, 10 s"| HB
+TASK <-->|"source offset = LSN"| INT
+CONV <--> REG
+CDC --> TM
+TM -->|"barriers / ack state"| JM
+TM --> RES --> ING --> MART --> DASH

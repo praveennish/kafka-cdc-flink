@@ -1,0 +1,24 @@
+sequenceDiagram
+autonumber
+participant A as App
+participant PG as Postgres
+participant D as Debezium
+participant K1 as CDC topic
+participant F as Flink
+participant K2 as revenue-monthly
+participant C as ClickHouse
+A->>PG: UPDATE payment SET amount = 3.00 (was 2.00)
+PG->>PG: WAL commit, full old + new row
+PG-->>D: logical decoding after commit
+D->>K1: op=u, before 2.00, after 3.00
+K1->>F: poll
+F->>F: split into -U (2.00) and +U (3.00)
+Note over F: SUM_RETRACT:<br/>minus 2.00, plus 3.00
+F->>K2: op=d, old total 7.00, updated_at t1
+F->>K2: op=c, new total 8.00, updated_at t2
+Note over K2: Same key, same partition,<br/>so d stays before c
+K2->>C: Kafka engine reads a block
+C->>C: view: d gives is_deleted=1, c gives 0
+Note over C: FINAL keeps the highest updated_at.<br/>On a tie, the last inserted wins
+A->>C: SELECT (final = 1)
+C-->>A: 8.00

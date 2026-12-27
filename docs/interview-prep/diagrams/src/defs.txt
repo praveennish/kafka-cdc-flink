@@ -1,0 +1,7 @@
+classDef pg fill:#dbe9f6,stroke:#336791,color:#0f172a
+classDef dbz fill:#e3f4e8,stroke:#2f855a,color:#0f172a
+classDef kfk fill:#ececec,stroke:#404040,color:#0f172a
+classDef flk fill:#fde6ec,stroke:#c2355b,color:#0f172a
+classDef chs fill:#fff4c9,stroke:#b58900,color:#0f172a
+classDef app fill:#ebe5f9,stroke:#6b46c1,color:#0f172a
+classDef add fill:#d9f2ef,stroke:#0f766e,stroke-width:3px,color:#0f172a

@@ -1,0 +1,24 @@
+sequenceDiagram
+autonumber
+participant PG as Postgres
+participant D as Debezium
+participant K as payment topic
+participant O as connect_offsets
+participant F as Flink
+participant C as ClickHouse
+Note over PG,C: Start: Postgres and ClickHouse agree at 14,601 payments
+PG-->>D: 5 new payments of 10.00
+D->>K: 5 events
+K->>F: 5 events
+F->>C: +50.00, correct
+Note over D,O: Source offset is flushed only every 60 s by default
+D-xO: kill -9 before the flush
+D->>O: restart, read last offset
+O-->>D: older LSN
+PG-->>D: same 5 changes again
+D->>K: same 5 events, same LSNs
+K->>F: 5 duplicates
+Note over F: payment has no PRIMARY KEY,<br/>so each one is a new row
+F->>C: +50.00 again
+Note over PG,C: Postgres 14,606 payments, ClickHouse 14,611. It never self-heals
+Note over K,C: Fix tested: PRIMARY KEY (payment_id) + cdc-events-duplicate = true gives 14,606

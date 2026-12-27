@@ -1,0 +1,25 @@
+sequenceDiagram
+autonumber
+participant I as init
+participant CH as ClickHouse
+participant CN as Connect / Debezium
+participant PG as Postgres
+participant K as Kafka
+participant F as Flink
+I->>CH: CREATE tables, Kafka tables, views
+Note over CH: Consumers start,<br/>result topics still empty
+I->>CN: PUT /connectors/dvdrental-connector/config
+CN->>PG: CREATE_REPLICATION_SLOT (pgoutput)
+PG-->>CN: slot start LSN + exported snapshot
+Note over CN,PG: WAL is retained from this LSN on
+CN->>PG: SELECT each of 7 tables in that snapshot
+CN->>K: op=r events, Avro (37,836 rows)
+CN->>PG: START_REPLICATION from the slot LSN
+PG-->>CN: changes committed since the snapshot
+CN->>K: op=c / u / d events
+I->>F: submit cdc-analytics
+F->>K: read all CDC topics from earliest
+Note over F: r and c are both<br/>treated as INSERT
+F->>K: result changelog (c, then d + c per change)
+K->>CH: Kafka engine consumes, views insert
+Note over I,F: Start order is safe: topics buffer whatever a consumer has not read yet

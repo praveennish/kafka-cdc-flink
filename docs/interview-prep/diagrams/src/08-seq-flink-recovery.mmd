@@ -1,0 +1,29 @@
+sequenceDiagram
+autonumber
+participant K as CDC topics
+participant T as TaskManager
+participant J as JobManager
+participant R as Result topics
+participant C as ClickHouse
+loop every 10 s
+J->>T: inject checkpoint barrier
+T->>T: snapshot source offsets + state together
+T->>R: flush pending sink records
+T-->>J: ack, state held in JobManager heap
+end
+rect rgb(235,245,238)
+Note over K,C: Case A: TaskManager dies. Recovers (about 25 s in the drill)
+T-xJ: heartbeat / connection lost
+J->>T: redeploy, restore last checkpoint
+T->>K: rewind to the checkpointed offsets
+T->>R: re-emit rows, some twice, newer updated_at
+R->>C: ReplacingMergeTree collapses the repeats
+end
+rect rgb(251,236,238)
+Note over K,C: Case B: JobManager dies. Job and checkpoints are gone
+J->>J: restarts with an empty job list
+Note over J: Nothing resubmits.<br/>Someone must re-run init
+J->>T: new job, empty state
+T->>K: replay from earliest offset
+Note over K,C: Correct only while Kafka still holds the full history (7-day default)
+end

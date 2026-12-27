@@ -1,0 +1,41 @@
+flowchart LR
+pay["<b>payment</b><br/>no PK declared"]:::kfk
+cus["customer"]:::kfk
+ren["rental"]:::kfk
+inv["inventory"]:::kfk
+fc["film_category"]:::kfk
+cat["category"]:::kfk
+film["film"]:::kfk
+w["WindowTableFunction<br/>adds window_start / end only"]:::flk
+j1{{"Join"}}:::flk
+g1["<b>GroupAggregate</b><br/>window, customer"]:::flk
+s1["enriched-payments"]:::chs
+g2["<b>GroupAggregate</b><br/>month"]:::flk
+s2["revenue-monthly"]:::chs
+j2{{"Join"}}:::flk
+j3{{"Join"}}:::flk
+j4{{"Join"}}:::flk
+g3["<b>GroupAggregate</b><br/>category_id"]:::flk
+j5{{"Join<br/>adds name"}}:::flk
+s3["revenue-by-category"]:::chs
+j6{{"Join"}}:::flk
+g4["<b>GroupAggregate</b><br/>customer"]:::flk
+r["<b>Rank</b> Top 20<br/>RetractStrategy<br/>single subtask"]:::flk
+s4["top-customers"]:::chs
+j7{{"Join"}}:::flk
+j8{{"Join"}}:::flk
+g5["<b>GroupAggregate</b><br/>store"]:::flk
+s5["store-rental-stats"]:::chs
+pay --> w --> j1 --> g1 --> s1
+cus --> j1
+pay --> g2 --> s2
+pay --> j6 --> g4 --> r --> s4
+cus --> j6
+pay --> j2 --> j3 --> j4 --> g3 --> j5 --> s3
+ren --> j2
+inv --> j3
+fc --> j4
+cat --> j5
+ren --> j7 --> j8 --> g5 --> s5
+inv --> j7
+film --> j8

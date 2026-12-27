@@ -1,0 +1,33 @@
+flowchart LR
+subgraph SRC["1 · Source of truth"]
+ PG[("<b>PostgreSQL 17</b><br/>7 dvdrental tables<br/>wal_level=logical")]:::pg
+ SLOT["<b>WAL + replication slot</b><br/>pgoutput publication<br/>REPLICA IDENTITY FULL"]:::pg
+ GEN["generator (optional)<br/>insert / update / delete"]:::app
+end
+subgraph CAP["2 · Capture"]
+ DBZ["<b>Debezium 3.7</b><br/>on Kafka Connect<br/>snapshot, then stream"]:::dbz
+ SR["<b>Schema Registry</b><br/>Avro, BACKWARD"]:::dbz
+end
+subgraph LOG["3 · Durable log: Kafka 4.3 KRaft"]
+ T1["<b>7 CDC topics</b><br/>dvdrental.public.*<br/>Avro, key = PK"]:::kfk
+ T2["<b>5 result topics</b><br/>debezium-json c / d<br/>key = result row key"]:::kfk
+end
+subgraph PROC["4 · Compute"]
+ FL["<b>Flink SQL 2.2 job</b><br/>cdc-analytics<br/>joins, aggregates, Top-N<br/>state + 10 s checkpoints"]:::flk
+end
+subgraph SRV["5 · Serve: ClickHouse 26.8"]
+ KE["<b>5 Kafka engine tables</b><br/>+ 5 materialized views"]:::chs
+ RMT[("<b>5 ReplacingMergeTree</b><br/>(updated_at, is_deleted)<br/>final = 1")]:::chs
+ UI["Flask dashboard<br/>polls every 2 s"]:::app
+end
+GEN -->|SQL| PG
+PG -->|WAL| SLOT
+SLOT -->|"at-least-once"| DBZ
+DBZ -.->|register| SR
+DBZ -->|"at-least-once"| T1
+T1 -->|"offsets live in<br/>Flink checkpoint"| FL
+SR -.->|schema by id| FL
+FL -->|"at-least-once"| T2
+T2 -->|"at-least-once"| KE
+KE --> RMT
+RMT -->|SQL over HTTP| UI
