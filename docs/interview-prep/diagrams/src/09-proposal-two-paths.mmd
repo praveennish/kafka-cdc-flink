@@ -1,0 +1,27 @@
+flowchart LR
+DB[("<b>Transactional DB</b><br/>Postgres in the pilot")]:::pg
+OTH["<b>Other sources</b><br/>SFTP, files, other DBs"]:::pg
+subgraph FAST["Proposed: near-real-time path, seconds"]
+ DBZ["<b>Debezium</b><br/>reads the change log"]:::add
+ K["<b>Kafka</b><br/>one topic per table, key = PK"]:::add
+ FL["<b>Flink</b> (phase 4)<br/>only if joins or live<br/>patterns need it"]:::add
+ CH[("<b>ClickHouse</b><br/>sorted by user<br/>fresh, provisional")]:::add
+end
+subgraph SLOW["Existing: batch path, slower but complete"]
+ S3["<b>S3</b> Parquet<br/>Step Functions jobs"]:::kfk
+ SF[("<b>Snowflake</b><br/>complete, reconciled")]:::kfk
+end
+AN["<b>Analysts</b><br/>user history,<br/>transaction patterns"]:::app
+BI["<b>Reporting, finance, ML</b>"]:::app
+REC["<b>Daily reconciliation</b><br/>counts and sums per day"]:::add
+DB --> DBZ --> K
+K --> CH
+K -.->|optional| FL
+FL -.-> CH
+CH --> AN
+DB --> S3
+OTH --> S3
+S3 --> SF --> BI
+S3 -.->|"backfill older history"| CH
+CH -.-> REC
+SF -.-> REC

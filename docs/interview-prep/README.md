@@ -12,6 +12,7 @@ Nothing outside this folder was changed: gaps in the repo are explained here, no
 | 3 | [SEQUENCE_FLOWS.md](SEQUENCE_FLOWS.md) | 15 min | Walk through snapshot, update, crash and recovery |
 | 4 | [DESIGN.md](DESIGN.md) | 35 min | Defend the design choices, name the gaps, propose the production version |
 | 5 | [INTERVIEW.md](INTERVIEW.md) | 60 min, then repeat | Answer out loud, including the hard follow-ups |
+| 6 | [PROPOSAL.md](PROPOSAL.md) | 10 min | Propose CDC beside a Snowflake batch platform, without claiming production experience |
 
 Short on time? Read ARCHITECTURE.md, then DESIGN.md section 3 (gaps), then the first three sections of INTERVIEW.md.
 
