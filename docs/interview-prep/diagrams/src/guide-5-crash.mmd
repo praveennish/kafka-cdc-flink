@@ -1,0 +1,13 @@
+sequenceDiagram
+autonumber
+participant D as Debezium
+participant K as Kafka
+participant F as Flink
+Note over D: Bookmark saved at event 100
+D->>K: events 101 to 105 (5 payments of 10)
+K->>F: total goes up by 50, correct
+Note over D: Crash! New bookmark was not saved yet
+D->>D: restart, bookmark still says 100
+D->>K: events 101 to 105 AGAIN
+K->>F: total goes up by 50 again, WRONG
+Note over D,F: Fix: give each payment an id, so Flink can say "I have seen this one"

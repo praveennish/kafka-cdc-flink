@@ -1,0 +1,8 @@
+flowchart LR
+A["<b>Step 1</b><br/>Put a bookmark<br/>in the change log"]:::pg
+B["<b>Step 2: snapshot</b><br/>Copy all existing rows<br/>37,836 rows here"]:::dbz
+C["<b>Step 3: stream</b><br/>Go back to the bookmark,<br/>read every change after it"]:::dbz
+D["<b>Result</b><br/>Nothing missed"]:::add
+N["New changes made<br/>during the copy"]:::pg
+A --> B --> C --> D
+N -.->|"wait safely in the log"| C

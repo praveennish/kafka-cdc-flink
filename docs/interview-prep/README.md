@@ -3,6 +3,8 @@
 Study notes for a CDC architect interview (Kafka, Debezium, ClickHouse, plus Flink), using this pipeline as the worked example.
 Nothing outside this folder was changed: gaps in the repo are explained here, not fixed.
 
+**New to CDC? Start with [CDC_COMPLETE_GUIDE.md](../CDC_COMPLETE_GUIDE.md)**: one document in simple language that covers everything. The files below go deeper.
+
 ## Read in this order
 
 | # | File | Time | You come away able to |

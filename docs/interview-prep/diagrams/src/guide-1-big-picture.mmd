@@ -1,0 +1,17 @@
+flowchart TB
+subgraph R1["Part 1: catch every change"]
+direction LR
+A[("<b>1 Postgres</b><br/>the shop's database")]:::pg
+B["<b>2 Debezium</b><br/>the reporter:<br/>notices every change"]:::dbz
+C["<b>3 Kafka</b><br/>the notice board:<br/>keeps changes in order"]:::kfk
+A -->|change log| B -->|events| C
+end
+subgraph R2["Part 2: calculate and show"]
+direction LR
+D["<b>4 Flink</b><br/>the accountant:<br/>keeps totals correct"]:::flk
+E["<b>5 Kafka again</b><br/>second board:<br/>new totals"]:::kfk
+F[("<b>6 ClickHouse</b><br/>the fast library:<br/>answers questions")]:::chs
+G["<b>7 Dashboard</b><br/>the screen"]:::app
+D --> E --> F --> G
+end
+R1 --> R2

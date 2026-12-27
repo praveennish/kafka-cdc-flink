@@ -1,0 +1,13 @@
+flowchart LR
+A["<b>Someone edits a payment</b><br/>10 becomes 7"]:::pg
+B["<b>Debezium event</b><br/>before = 10<br/>after = 7"]:::dbz
+subgraph F["Flink"]
+ C["take away the old: − 10"]:::flk
+ D["add the new: + 7"]:::flk
+end
+E["<b>February total</b><br/>100 − 10 + 7 = <b>97</b>"]:::add
+A --> B
+B --> C
+B --> D
+C --> E
+D --> E

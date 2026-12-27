@@ -1,0 +1,12 @@
+flowchart LR
+subgraph S["What is stored for February"]
+ A["total 100<br/>time 10:00:01"]:::chs
+ B["total 100, <b>deleted</b><br/>time 10:00:05"]:::chs
+ C["total 97<br/>time 10:00:06"]:::add
+end
+M["<b>ReplacingMergeTree</b><br/>same key: keep<br/>the newest row"]:::chs
+R["<b>You see</b><br/>February = 97"]:::app
+A --> M
+B --> M
+C --> M
+M --> R

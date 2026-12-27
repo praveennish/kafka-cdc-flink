@@ -1,0 +1,16 @@
+flowchart LR
+subgraph SETUP["Files that set things up"]
+ DC["<b>docker-compose.yml</b><br/>starts all services"]:::app
+ IN["<b>scripts/init.sh</b><br/>applies the 3 configs"]:::app
+end
+F1["<b>postgres/init/</b><br/>load data, allow CDC"]:::pg
+F2["<b>debezium/<br/>postgres-connector.json</b><br/>what to capture"]:::dbz
+F3["<b>flink/sql/pipeline.sql</b><br/>joins and totals"]:::flk
+F4["<b>clickhouse/init.sql</b><br/>tables and loading"]:::chs
+F5["<b>dashboard/app.py</b><br/>queries for the screen"]:::app
+DC --> IN
+DC --> F1
+IN -->|"1st"| F4
+IN -->|"2nd"| F2
+IN -->|"3rd"| F3
+DC --> F5
